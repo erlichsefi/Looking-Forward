@@ -296,41 +296,7 @@ def render_trends_page():
         st.caption("No words to display.")
 
     st.divider()
-    st.subheader("📈 Time Series by Speaker")
-    has_speaker = SPEAKER_COLUMN in df.columns
-    has_date = DATE_COLUMN in df.columns
-    if has_speaker and has_date:
-        fd = st.session_state.get("filtered_df")
-        use_filtered = fd is not None and isinstance(fd, pd.DataFrame) and "passes_filter" in fd.columns
-        if use_filtered:
-            ts_df = st.session_state["filtered_df"]
-            agg_df = ts_df[ts_df["passes_filter"]].groupby([DATE_COLUMN, SPEAKER_COLUMN]).size().reset_index(name="count")
-            st.caption("Count of rows that pass filter, per speaker per date")
-        else:
-            agg_df = df.groupby([DATE_COLUMN, SPEAKER_COLUMN]).size().reset_index(name="count")
-            st.caption("Count of sentences per speaker per date")
-        all_speakers = sorted(agg_df[SPEAKER_COLUMN].dropna().unique().tolist(), key=str)
-        selected_speakers = st.multiselect(
-            "Speakers to show",
-            all_speakers,
-            default=all_speakers[:10] if len(all_speakers) > 10 else all_speakers,
-            key="trends_speakers",
-        )
-        if selected_speakers:
-            plot_df = agg_df[agg_df[SPEAKER_COLUMN].isin(selected_speakers)].copy()
-            plot_df[DATE_COLUMN] = pd.to_datetime(plot_df[DATE_COLUMN], errors="coerce")
-            plot_df = plot_df.dropna(subset=[DATE_COLUMN]).sort_values(DATE_COLUMN)
-            if not plot_df.empty:
-                fig = px.line(plot_df, x=DATE_COLUMN, y="count", color=SPEAKER_COLUMN, title="Sentences per speaker over time", markers=True)
-                fig.update_layout(height=400, xaxis_title="Date", yaxis_title="Count")
-                st.plotly_chart(fig, use_container_width=True)
-            else:
-                st.caption("No data for selected speakers.")
-    else:
-        st.caption("Time series requires 'speaker' and 'session_date' columns.")
-
-    st.divider()
-    st.subheader("🔍 Filter & Export")
+    st.subheader("Show")
     col1, col2 = st.columns(2)
     with col1:
         must_have = st.text_area("Words that MUST appear", height=60, placeholder="תקציב\nהפחתה", key="trends_must")
@@ -349,10 +315,40 @@ def render_trends_page():
             st.success(f"{mask.sum()} of {len(df)} rows pass the filter.")
             st.rerun()
 
+    has_speaker = SPEAKER_COLUMN in df.columns
+    has_date = DATE_COLUMN in df.columns
+    if "filtered_df" in st.session_state and has_speaker and has_date:
+        fd = st.session_state["filtered_df"]
+        if "passes_filter" in fd.columns:
+            ts_df = fd
+            agg_df = ts_df[ts_df["passes_filter"]].groupby([DATE_COLUMN, SPEAKER_COLUMN]).size().reset_index(name="count")
+            st.subheader("📈 Time Series: Filter Matches per Speaker")
+            st.caption("Count of rows that pass the filter for each speaker at each time point.")
+            all_speakers = sorted(agg_df[SPEAKER_COLUMN].dropna().unique().tolist(), key=str)
+            selected_speakers = st.multiselect(
+                "Speakers to show",
+                all_speakers,
+                default=all_speakers[:10] if len(all_speakers) > 10 else all_speakers,
+                key="trends_speakers",
+            )
+            if selected_speakers:
+                plot_df = agg_df[agg_df[SPEAKER_COLUMN].isin(selected_speakers)].copy()
+                plot_df[DATE_COLUMN] = pd.to_datetime(plot_df[DATE_COLUMN], errors="coerce")
+                plot_df = plot_df.dropna(subset=[DATE_COLUMN]).sort_values(DATE_COLUMN)
+                if not plot_df.empty:
+                    fig = px.line(plot_df, x=DATE_COLUMN, y="count", color=SPEAKER_COLUMN, title="Filter matches per speaker over time", markers=True)
+                    fig.update_layout(height=400, xaxis_title="Date", yaxis_title="Filter matches")
+                    st.plotly_chart(fig, use_container_width=True)
+                else:
+                    st.caption("No data for selected speakers.")
+            st.divider()
+
     if "filtered_df" in st.session_state:
         df_out = st.session_state["filtered_df"]
         with st.expander("Filtered result preview"):
             st.dataframe(df_out.head(50), use_container_width=True)
+        st.divider()
+        st.subheader("📥 Export")
         st.download_button(
             "📥 Download filtered CSV",
             data=df_out.to_csv(index=False).encode("utf-8"),
