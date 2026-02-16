@@ -1,0 +1,42 @@
+[
+  {
+    "Id": 1,
+    "Desc": "שאילתה",
+    "TableName": "KNS_Query"
+  },
+  {
+    "Id": 2,
+    "Desc": "הצעת חוק",
+    "TableName": "KNS_Bill"
+  },
+  {
+    "Id": 4,
+    "Desc": "הצעה לסדר היום",
+    "TableName": "KNS_Agenda"
+  },
+  {
+    "Id": 5,
+    "Desc": "ישיבת מליאה",
+    "TableName": "KNS_PlenumSession"
+  },
+  {
+    "Id": 12,
+    "Desc": "ישיבת ועדה",
+    "TableName": "KNS_CommitteSession"
+  },
+  {
+    "Id": 6000,
+    "Desc": "פעולה על פי חוק",
+    "TableName": "KNS_SecondaryLaw"
+  },
+  {
+    "Id": 6002,
+    "Desc": "חוק בן חיצוני",
+    "TableName": "KNS_Bill"
+  },
+  {
+    "Id": 6003,
+    "Desc": "חוק אב",
+    "TableName": "KNS_IsraelLaw"
+  }
+]
