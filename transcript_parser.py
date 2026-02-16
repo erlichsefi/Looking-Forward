@@ -5,9 +5,21 @@ Format: SPEAKER_NAME: followed by tab-indented text.
 
 import re
 import subprocess
+# Gregorian month names in Hebrew (for "4 בפברואר, 2003" style)
+_HEBREW_MONTHS = {
+    "ינואר": 1, "פברואר": 2, "מרץ": 3, "אפריל": 4, "מאי": 5,
+    "יוני": 6, "יולי": 7, "אוגוסט": 8, "ספטמבר": 9,
+    "אוקטובר": 10, "נובמבר": 11, "דצמבר": 12,
+}
+# Pattern: "4 בפברואר, 2003" or "4 פברואר 2003"
+_DATE_PATTERN = re.compile(
+    r"(\d{1,2})\s+(?:ב)?(\w+),?\s*(\d{4})",
+    re.UNICODE,
+)
 import tempfile
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Optional, Tuple
+
 
 # Metadata headers to skip (not actual speakers)
 SKIP_HEADERS = frozenset({
@@ -54,6 +66,26 @@ def extract_text_from_doc(doc_path_or_bytes) -> str:
     finally:
         if delete_temp:
             path.unlink(missing_ok=True)
+
+
+def extract_date_from_transcript(text: str) -> Optional[str]:
+    """
+    Extract session date from transcript text.
+    Looks for patterns like "4 בפברואר, 2003" in the first 500 chars.
+    Returns ISO date "YYYY-MM-DD" or None if not found.
+    """
+    head = text[:500]
+    for m in _DATE_PATTERN.finditer(head):
+        day_s, month_name, year_s = m.groups()
+        month = _HEBREW_MONTHS.get(month_name)
+        if month is not None:
+            try:
+                day, year = int(day_s), int(year_s)
+                if 1 <= day <= 31 and 1900 <= year <= 2100:
+                    return f"{year:04d}-{month:02d}-{day:02d}"
+            except ValueError:
+                pass
+    return None
 
 
 def parse_transcript(text: str) -> List[Tuple[str, str]]:
